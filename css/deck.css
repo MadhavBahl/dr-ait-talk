@@ -34,6 +34,7 @@
   --deva: 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Devanagari Sangam MN', var(--serif);
 
   /* --- Motion ----------------------------------------------------------- */
+  --ui: 1;                      /* chrome scale, set by deck.js on resize */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur: 480ms;
 }
@@ -64,15 +65,19 @@ strong { font-weight: 700; }
 
 .deck {
   position: fixed; inset: 0;
-  display: grid; place-items: center;
   overflow: hidden;
   transition: opacity 200ms linear;
 }
 
+/* Centred by absolute positioning, NOT by grid/flex alignment: once the
+   1280x720 layout box is bigger than the viewport (any screen under 1280x720,
+   e.g. a 1024x768 projector) centre alignment degrades to start, and the
+   scaled stage drifts off to one side. translate(-50%,-50%) is exact at every
+   size because it is relative to the stage's own box, not the container's. */
 .stage {
-  position: relative;
+  position: absolute; top: 50%; left: 50%;
   width: 1280px; height: 720px;
-  transform: scale(var(--scale, 1));
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
   transform-origin: center center;
   background: var(--bg);
 }
@@ -1431,7 +1436,8 @@ strong { font-weight: 700; }
 body.is-clean .chrome { opacity: 0; }
 
 .progress {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: calc(3px * var(--ui));
   background: rgba(255,255,255,0.07);
 }
 .progress > i {
@@ -1441,11 +1447,12 @@ body.is-clean .chrome { opacity: 0; }
 }
 
 .act-rail {
-  position: absolute; left: 20px; bottom: 20px;
-  display: flex; gap: 5px; align-items: center;
+  position: absolute;
+  left: calc(20px * var(--ui)); bottom: calc(20px * var(--ui));
+  display: flex; gap: calc(5px * var(--ui)); align-items: center;
 }
 .act-rail .ar-seg {
-  width: 26px; height: 4px; border-radius: 2px;
+  width: calc(26px * var(--ui)); height: calc(4px * var(--ui)); border-radius: 2px;
   background: rgba(255,255,255,0.13);
   transition: background 300ms;
 }
@@ -1453,9 +1460,13 @@ body.is-clean .chrome { opacity: 0; }
 .act-rail .ar-seg.now { background: var(--accent); }
 
 .hud {
-  position: absolute; right: 20px; bottom: 16px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
-  color: var(--ink-4); display: flex; gap: 16px; align-items: center;
+  position: absolute;
+  right: calc(20px * var(--ui)); bottom: calc(16px * var(--ui));
+  font-family: var(--mono); font-size: calc(11px * var(--ui));
+  letter-spacing: 0.1em; color: var(--ink-4);
+  display: flex; gap: calc(16px * var(--ui)); align-items: center;
+  white-space: nowrap;            /* never wrap onto the progress rail */
+  max-width: calc(100vw - 40px);
 }
 .hud .hud-act { color: var(--ink-3); }
 .hud .hud-timer.warn { color: var(--gold); }
@@ -1504,7 +1515,8 @@ body.is-trim .hud::after {
 .hud-btn {
   pointer-events: auto; cursor: pointer;
   display: inline-grid; place-items: center;
-  width: 26px; height: 26px; padding: 0;
+  width: calc(26px * var(--ui)); height: calc(26px * var(--ui)); padding: 0;
+  min-width: 26px; min-height: 26px;     /* stays tappable on touch */
   color: var(--ink-3); background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--rule); border-radius: 7px;
   transition: color 160ms, border-color 160ms, background 160ms;
@@ -1514,6 +1526,49 @@ body.is-trim .hud::after {
 .hud-btn .ic-exit { display: none; }
 body.is-fs .hud-btn .ic-enter { display: none; }
 body.is-fs .hud-btn .ic-exit { display: block; }
+
+/* ===========================================================================
+   SMALL SCREENS
+   The slide itself is a fixed 1280x720 stage and must never reflow — what you
+   design is what projects. So responsiveness here means the *chrome* adapting
+   around it, not the content rearranging.
+   =========================================================================== */
+
+/* Tight viewports: drop the chrome that is nice-to-have, keep position. */
+body.is-tiny .hud-act,
+body.is-tiny .hud-help { display: none; }
+body.is-cramped .hud-help { display: none; }
+
+/* A 16:9 slide on a portrait phone is a thin band — say so rather than
+   leaving someone staring at 74% empty screen. */
+.rotate-hint { display: none; }
+body.is-portrait.is-cramped .rotate-hint {
+  display: flex; align-items: center; gap: 14px;
+  position: fixed; left: 50%; bottom: 14vh; transform: translateX(-50%);
+  z-index: 95; padding: 14px 20px; border-radius: 14px;
+  background: rgba(30, 26, 24, 0.94); border: 1px solid var(--rule);
+  backdrop-filter: blur(8px); color: var(--ink-2);
+  max-width: calc(100vw - 40px);
+}
+.rotate-hint svg { flex: none; color: var(--accent); }
+.rotate-hint p { margin: 0; font-size: 15px; line-height: 1.35; }
+.rotate-hint span { display: block; font-size: 12px; color: var(--ink-4); margin-top: 3px; }
+@media (orientation: landscape) { .rotate-hint { display: none !important; } }
+
+/* Overlays are real UI, so they do reflow. */
+@media (max-width: 760px) {
+  .overlay-inner { padding: 44px 20px 60px; }
+  .help-grid { grid-template-columns: 1fr; gap: 26px; }
+  .ov-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .overlay h2 { font-size: 24px; }
+  .bingo-grid { gap: 7px; }
+  .bingo-cell { font-size: 12px; padding: 8px; }
+  .qr-overlay .qr-huge h2 { font-size: 34px; }
+  .qr-overlay .qr-huge .qr-box { padding: 12px; }
+  .qr-overlay .qr-huge img { width: 220px; height: 220px; }
+  .notes-strip { max-height: 46vh; padding: 14px 18px 18px; }
+  .notes-strip .ns-body { font-size: 14px; }
+}
 
 /* ===========================================================================
    OVERLAYS
@@ -1697,6 +1752,21 @@ body.presenter { overflow: auto; background: #0C0B0A; }
 .pv-next { font-size: 16px; line-height: 1.4; color: var(--ink-3); }
 .pv-meme { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-top: 12px; line-height: 1.5; }
 .pv-disconnected { color: var(--bad); }
+
+/* Presenter view: two columns is a desk layout; stack it on anything narrow
+   so it stays usable on a tablet or a phone held in landscape. */
+@media (max-width: 900px) {
+  .pv { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; height: auto; min-height: 100vh; }
+  .pv-bar { flex-wrap: wrap; gap: 12px; }
+  .pv-clock { font-size: 26px; }
+  .pv-current { font-size: 19px; }
+  .pv-notes { max-height: 46vh; }
+}
+@media (max-width: 560px) {
+  .pv { padding: 12px; gap: 12px; }
+  .pv-panel { padding: 14px 16px; }
+  .pv-notes .pv-notes-body { font-size: 15px; }
+}
 
 /* ===========================================================================
    PRINT — a paper run-sheet with notes (Cmd+P)

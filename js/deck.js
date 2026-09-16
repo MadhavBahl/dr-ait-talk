@@ -387,8 +387,19 @@
 
   /* --- stage scaling ---------------------------------------------------- */
   function fit() {
-    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var s = Math.min(vw / 1280, vh / 720);
     els.stage.style.setProperty('--scale', s);
+
+    // Chrome tracks the slide so it stays proportional, but is clamped: pure
+    // scaling would make it unreadable on a phone and oversized on a 4K panel.
+    var ui = Math.max(0.72, Math.min(s, 2));
+    document.documentElement.style.setProperty('--ui', ui);
+
+    // Layout states the stylesheet reacts to.
+    document.body.classList.toggle('is-tiny', s < 0.62);
+    document.body.classList.toggle('is-portrait', vh > vw * 1.15);
+    document.body.classList.toggle('is-cramped', vw < 700);
   }
 
   /* --- boot ------------------------------------------------------------- */

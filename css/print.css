@@ -1,0 +1,75 @@
+/* ===========================================================================
+   print.html — one slide per page, exact 1280x720, for PDF export.
+   =========================================================================== */
+
+@page { size: 1280px 720px; margin: 0; }
+
+body.printing {
+  overflow: visible;
+  background: var(--bg);
+  margin: 0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.print-page {
+  position: relative;
+  width: 1280px; height: 720px;
+  overflow: hidden;
+  break-after: page;
+  page-break-after: always;
+  background: var(--bg);
+}
+.print-page:last-child { break-after: auto; page-break-after: auto; }
+
+/* The stage must sit at exactly 1:1 — no fitting transform. */
+.print-stage {
+  position: absolute; inset: 0;
+  width: 1280px; height: 720px;
+  transform: none !important;
+}
+.print-stage .slide {
+  position: absolute; inset: 0;
+  opacity: 1 !important; visibility: visible !important;
+  transform: none !important; transition: none !important;
+  /* Chrome's print path forces *inherited* text colour to black — only an
+     explicitly declared colour survives. Pinning it here means every
+     descendant that relies on inheritance keeps the cream. */
+  color: var(--ink);
+}
+.printing .print-page,
+.printing .print-stage,
+.printing .print-stage .slide {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+/* Nothing animates in a PDF — freeze everything at its end state. */
+.printing *, .printing *::before, .printing *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.printing .beat { opacity: 1 !important; transform: none !important; }
+.printing .vs-strike { text-decoration-color: var(--bad) !important; }
+
+/* background-clip:text has no PDF equivalent — the gradient prints as a solid
+   block and the transparent glyphs disappear behind it. Fall back to a flat
+   fill for print only; the live deck keeps its gradient. */
+.printing .s-title .title-main {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+
+.print-num {
+  position: absolute; right: 28px; bottom: 20px; z-index: 80;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+/* Screen preview only — separates the pages so you can scroll through them. */
+@media screen {
+  body.printing { padding: 24px; }
+  .print-page { margin: 0 auto 24px; box-shadow: 0 10px 40px rgba(0,0,0,.6); border-radius: 6px; }
+}
