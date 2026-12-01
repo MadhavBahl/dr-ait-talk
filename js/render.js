@@ -207,7 +207,7 @@
   T.homework = function (s) {
     var terms = window.DECK.slides
       .filter(function (x) { return x.inHomework && x.term; })
-      .map(function (x) { return '<li>' + x.term + '</li>'; }).join('');
+      .map(function (x) { return '<li>' + (x.short || x.term) + '</li>'; }).join('');
     return '<div class="hw-label">' + s.label + '</div>' +
       '<h2 class="hw-head">' + s.heading + '</h2>' +
       '<p class="hw-sub">' + s.sub + '</p>' +
@@ -217,12 +217,18 @@
       '<span class="hw-link-url">' + (M.homeworkUrl || 'homework.html') + '</span></a>';
   };
 
+  // One dot per stop in the act — every tier divider plus the homework
+  // hand-off — counted from the deck itself, so adding or dropping a tier
+  // never leaves a stale dot behind.
   T.tier = function (s) {
+    var total = window.DECK.slides.filter(function (x) {
+      return !x.inHomework && x.act === s.act && (x.type === 'tier' || x.type === 'homework');
+    }).length || s.tier;
+    var dots = '';
+    for (var i = 1; i <= total; i++) dots += '<i class="' + (i <= s.tier ? 'on' : '') + '"></i>';
     return '<div class="tier-label">' + s.label + '</div>' +
       '<h2 class="tier-head">' + s.heading + '</h2>' +
-      '<div class="tier-dots">' + [1, 2, 3, 4, 5].map(function (i) {
-        return '<i class="' + (i <= s.tier ? 'on' : '') + '"></i>';
-      }).join('') + '</div>';
+      '<div class="tier-dots">' + dots + '</div>';
   };
 
   T['family-tree'] = function (s) {
@@ -271,12 +277,60 @@
 
   /* --- Act 3 ----------------------------------------------------------- */
 
+  // Big numbers. The slide's mood sets the default colour (red, or green with
+  // mood: 'up'); a stat's own `tone` (good / bad / gold / muted) overrides it,
+  // so one slide can hold a contrast. Three stats get a tighter row.
   T.stat = function (s) {
-    return '<h2 class="stat-head">' + s.heading + '</h2>' +
-      '<div class="stat-row">' + s.stats.map(function (st) {
-        return '<div class="stat-item"><div class="stat-value">' + st.value + '</div>' +
+    return kicker(s) + '<h2 class="stat-head">' + s.heading + '</h2>' +
+      '<div class="stat-row n' + s.stats.length + '">' + s.stats.map(function (st) {
+        return '<div class="stat-item' + (st.tone ? ' tone-' + st.tone : '') + '">' +
+          '<div class="stat-value">' + st.value + '</div>' +
           '<div class="stat-label">' + st.label + '</div></div>';
       }).join('') + '</div>' + punchline(s) + source(s);
+  };
+
+  // Then-vs-now pairs: one row per place, two bars per row. Each row scales to
+  // its own larger value, so a percentage and a head-count can share a slide
+  // without one flattening the other.
+  T.compare = function (s) {
+    var leg = s.legend || ['Last year', 'This year'];
+    function bar(cls, d, max) {
+      return '<div class="cmp-bar ' + cls + '">' +
+        '<i style="width:' + (d.v / max * 78).toFixed(1) + '%"></i>' +
+        '<span class="cmp-val">' + d.text + '</span></div>';
+    }
+    return kicker(s) +
+      '<h2 class="cmp-head">' + s.heading + '</h2>' +
+      '<div class="cmp-legend"><span class="cmp-key then">' + leg[0] + '</span>' +
+      '<span class="cmp-key now">' + leg[1] + '</span></div>' +
+      '<div class="cmp-rows">' + s.rows.map(function (r) {
+        var max = Math.max(r.then.v, r.now.v) || 1;
+        return '<div class="cmp-row"><div class="cmp-label">' + r.label +
+          (r.metric ? '<span class="cmp-metric">' + r.metric + '</span>' : '') + '</div>' +
+          '<div class="cmp-bars">' + bar('then', r.then, max) + bar('now', r.now, max) + '</div></div>';
+      }).join('') + '</div>' +
+      (s.quote ? '<blockquote class="cmp-quote">&ldquo;' + s.quote.text + '&rdquo;' +
+        '<cite>' + s.quote.by + '</cite></blockquote>' : '') +
+      source(s);
+  };
+
+  // Horizontal bars of growth rates. Only the bars that carry the story get a
+  // colour (`tone`); everything else stays neutral so the eye goes to the gap.
+  T.bars = function (s) {
+    var max = Math.max.apply(null, s.bars.map(function (b) { return Math.abs(b.value); })) || 1;
+    return kicker(s) +
+      '<h2 class="bars-head">' + s.heading + '</h2>' +
+      (s.caption ? '<p class="bars-cap">' + s.caption + '</p>' : '') +
+      '<div class="bars-body"><div class="bars-list">' + s.bars.map(function (b, i) {
+        return '<div class="bar-row' + (b.tone ? ' tone-' + b.tone : '') + '">' +
+          '<span class="bar-label">' + b.label + '</span>' +
+          '<span class="bar-track"><i style="width:' + (Math.abs(b.value) / max * 100).toFixed(1) +
+          '%;animation-delay:' + (i * 90) + 'ms"></i></span>' +
+          '<span class="bar-val">' + (b.value > 0 ? '+' : '') + b.value + '%</span></div>';
+      }).join('') + '</div>' +
+      (s.callout ? '<div class="bars-callout"><div class="bc-value">' + s.callout.value + '</div>' +
+        '<div class="bc-text">' + s.callout.text + '</div></div>' : '') +
+      '</div>' + source(s);
   };
 
   T.versus = function (s) {
@@ -310,7 +364,7 @@
   };
 
   T.roadmap = function (s) {
-    return '<h2 class="r-head">' + s.heading + '</h2>' +
+    return kicker(s) + '<h2 class="r-head">' + s.heading + '</h2>' +
       '<div class="r-grid">' + s.phases.map(function (p) {
         return '<div class="r-phase"><div class="r-pn">Phase ' + p.n + '</div>' +
           '<div class="r-pname">' + p.name + '</div>' +
@@ -701,6 +755,7 @@
       if (!t && s.type === 'toc') t = s.heading;
       if (s.type === 'meme') t = s.heading + ' — ' + (s.caption || '');
       if (!t && s.type === 'creed') t = s.lines.map(function (l) { return l.k; }).join(' · ');
+      if (!t && s.type === 'verdict') t = s.lines.map(function (l) { return l.text + ' — ' + l.verdict; }).join(' / ');
       return String(t).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ').trim();
     },
     actName: actName

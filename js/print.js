@@ -39,6 +39,6 @@
     host.appendChild(page);
   });
 
-  document.title = 'HackGrid26 — ' + slides.length + ' slides';
+  document.title = 'DrAIT26 — ' + slides.length + ' slides';
   window.__printReady = true;
 })();

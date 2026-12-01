@@ -15,6 +15,14 @@
   var stages = [];
 
   items.forEach(function (s, i) {
+    // `hwGroup` on a slide starts a new section of the page.
+    if (s.hwGroup) {
+      var h = document.createElement('h2');
+      h.className = 'hw-group';
+      h.textContent = s.hwGroup;
+      list.appendChild(h);
+    }
+
     var item = document.createElement('section');
     item.className = 'hw-item';
 
@@ -44,10 +52,16 @@
     stages.push({ frame: frame, stage: stage });
   });
 
+  // Counts come from the data, so the copy can never drift from the deck.
+  var total = window.DECK.slides.filter(function (s) { return s.act === 2 && s.n; })
+    .reduce(function (max, s) { return Math.max(max, s.n); }, 0);
+  var live = total - items.length;
   document.getElementById('hw-count').textContent = items.length + ' terms';
-  document.getElementById('hw-total').textContent =
-    window.DECK.slides.filter(function (s) { return s.act === 2 && s.n; })
-      .reduce(function (max, s) { return Math.max(max, s.n); }, 0);
+  document.getElementById('hw-total').textContent = total;
+  ['hw-live', 'hw-live-2'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = live;
+  });
 
   // Scale each stage to the column width and collapse the frame to match.
   function fit() {

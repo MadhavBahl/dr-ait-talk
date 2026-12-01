@@ -6,15 +6,21 @@
   'use strict';
 
   var DECK = window.DECK, R = window.RENDER;
-  // Tier 5 lives in homework.html — same data file, filtered out here.
+  // The skipped buzzwords live in homework.html — same data file, filtered out here.
   var ALL = DECK.slides.filter(function (s) { return !s.inHomework; });
+
+  // Prefix for everything this deck stores or broadcasts. Must differ from the
+  // VIT copy: decks opened from disk share one file:// origin, so a shared key
+  // would reopen this talk at the other deck's saved slide (and trim state).
+  var NS = 'ait26';
+  var LAST_ACT = DECK.acts[DECK.acts.length - 1].n;
 
   var state = {
     i: 0,              // index into the visible list
     beat: 0,           // how many beats revealed on the current slide
     trim: false,       // skip slides flagged `cut`
     started: null,     // talk start timestamp
-    target: 75 * 60    // target talk length, seconds (press [ and ] to adjust)
+    target: 60 * 60    // target talk length, seconds (press [ and ] to adjust)
   };
 
   var els = {};
@@ -147,7 +153,7 @@
   /* --- persistence + deep links ---------------------------------------- */
   function persist() {
     try {
-      localStorage.setItem('hg26.pos', JSON.stringify({ abs: visible[state.i], trim: state.trim }));
+      localStorage.setItem(NS + '.pos', JSON.stringify({ abs: visible[state.i], trim: state.trim }));
     } catch (e) {}
     var h = '#' + (visible[state.i] + 1);
     if (location.hash !== h) history.replaceState(null, '', h);
@@ -158,7 +164,7 @@
     if (fromHash >= 1 && fromHash <= ALL.length) abs = fromHash - 1;
     if (abs === null) {
       try {
-        var saved = JSON.parse(localStorage.getItem('hg26.pos') || 'null');
+        var saved = JSON.parse(localStorage.getItem(NS + '.pos') || 'null');
         if (saved) { abs = saved.abs; state.trim = !!saved.trim; }
       } catch (e) {}
     }
@@ -186,7 +192,7 @@
 
   /* --- presenter sync --------------------------------------------------- */
   var chan = null;
-  try { chan = new BroadcastChannel('hg26'); } catch (e) {}
+  try { chan = new BroadcastChannel(NS); } catch (e) {}
 
   function broadcast() {
     if (!chan) return;
@@ -257,7 +263,7 @@
   var BINGO = ['AGI', 'LLM', 'Disrupt', '10x', 'Prompt engineer', 'Agentic', 'Hallucination', 'RAG', 'Game-changer'];
   function paintBingo() {
     var hits = {};
-    try { hits = JSON.parse(localStorage.getItem('hg26.bingo') || '{}'); } catch (e) {}
+    try { hits = JSON.parse(localStorage.getItem(NS + '.bingo') || '{}'); } catch (e) {}
     els.bingoGrid.innerHTML = BINGO.map(function (w, i) {
       return '<div class="bingo-cell' + (hits[i] ? ' is-hit' : '') + '" data-b="' + i + '">' + w + '</div>';
     }).join('');
@@ -302,17 +308,17 @@
       case 't': case 'T': toggleTimer(); break;
       case 'r': case 'R': toggleTimer('reset'); break;
       case 'p': case 'P':
-        window.open('presenter.html', 'hg26presenter', 'width=1180,height=760');
+        window.open('presenter.html', NS + 'presenter', 'width=1180,height=760');
         break;
       case '[': state.target = Math.max(300, state.target - 300); tickTimer(); break;
       case ']': state.target += 300; tickTimer(); break;
       default:
-        if (/^[0-7]$/.test(k)) goAct(parseInt(k, 10));
+        if (/^[0-9]$/.test(k) && +k <= LAST_ACT) goAct(+k);
     }
   }
 
   /* --- tier skipping ----------------------------------------------------
-     Act 2 runs five tiers of buzzwords. If the room is not interested in the
+     Act 2 runs three tiers of buzzwords. If the room is not interested in the
      tier you are in, this jumps straight to the start of the next one.
      Concept slides do not record their own tier, so walk the deck once and
      stamp each Act 2 slide with the last tier divider seen. ------------- */
@@ -345,7 +351,7 @@
 
   function tierLabel(idx) {
     var t = ALL[idx];
-    if (t.type === 'homework') return 'Tier ' + t.tier + ' · homework';
+    if (t.type === 'homework') return 'Homework · everything we skipped';
     if (t.type === 'tier') {
       return 'Tier ' + t.tier + ' · ' + String(t.heading).replace(/<[^>]+>/g, '');
     }
@@ -453,16 +459,16 @@
       var cell = e.target.closest('.bingo-cell');
       if (cell) {
         var hits = {};
-        try { hits = JSON.parse(localStorage.getItem('hg26.bingo') || '{}'); } catch (err) {}
+        try { hits = JSON.parse(localStorage.getItem(NS + '.bingo') || '{}'); } catch (err) {}
         hits[cell.dataset.b] = !hits[cell.dataset.b];
-        try { localStorage.setItem('hg26.bingo', JSON.stringify(hits)); } catch (err) {}
+        try { localStorage.setItem(NS + '.bingo', JSON.stringify(hits)); } catch (err) {}
         paintBingo();
         return;
       }
 
       if (e.target.closest('.ov-close')) { closeOverlays(); return; }
       if (e.target.closest('#bingo-reset')) {
-        try { localStorage.removeItem('hg26.bingo'); } catch (err) {}
+        try { localStorage.removeItem(NS + '.bingo'); } catch (err) {}
         paintBingo();
       }
     });
