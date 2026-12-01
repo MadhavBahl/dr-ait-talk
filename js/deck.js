@@ -9,10 +9,10 @@
   // The skipped buzzwords live in homework.html — same data file, filtered out here.
   var ALL = DECK.slides.filter(function (s) { return !s.inHomework; });
 
-  // Prefix for everything this deck stores or broadcasts. Must differ from the
-  // VIT copy: decks opened from disk share one file:// origin, so a shared key
-  // would reopen this talk at the other deck's saved slide (and trim state).
-  var NS = 'ait26';
+  // Prefix for everything this deck stores or broadcasts. Each deck needs its
+  // own (set meta.ns in its slides file): decks opened from disk share one
+  // file:// origin, so a shared key would reopen one talk at the other's slide.
+  var NS = (DECK.meta && DECK.meta.ns) || 'ait26';
   var LAST_ACT = DECK.acts[DECK.acts.length - 1].n;
 
   var state = {
@@ -20,7 +20,8 @@
     beat: 0,           // how many beats revealed on the current slide
     trim: false,       // skip slides flagged `cut`
     started: null,     // talk start timestamp
-    target: 60 * 60    // target talk length, seconds (press [ and ] to adjust)
+    // target talk length, seconds (press [ and ] to adjust; meta.targetMin sets it)
+    target: ((DECK.meta && DECK.meta.targetMin) || 60) * 60
   };
 
   var els = {};
@@ -308,7 +309,7 @@
       case 't': case 'T': toggleTimer(); break;
       case 'r': case 'R': toggleTimer('reset'); break;
       case 'p': case 'P':
-        window.open('presenter.html', NS + 'presenter', 'width=1180,height=760');
+        window.open('presenter.html?ns=' + encodeURIComponent(NS), NS + 'presenter', 'width=1180,height=760');
         break;
       case '[': state.target = Math.max(300, state.target - 300); tickTimer(); break;
       case ']': state.target += 300; tickTimer(); break;
@@ -318,17 +319,22 @@
   }
 
   /* --- tier skipping ----------------------------------------------------
-     Act 2 runs three tiers of buzzwords. If the room is not interested in the
-     tier you are in, this jumps straight to the start of the next one.
-     Concept slides do not record their own tier, so walk the deck once and
-     stamp each Act 2 slide with the last tier divider seen. ------------- */
-  var tierOf = [];      // slide index -> tier number (Act 2 only)
+     The buzzword act runs in tiers (rounds). If the room is not interested in
+     the tier you are in, this jumps straight to the start of the next one.
+     The act is whichever one holds the tier slides (Act 2 in the plain deck,
+     Act 1 in the storyline cut). Concept slides do not record their own tier,
+     so walk the deck once and stamp each slide with the last tier seen. --- */
+  var tierOf = [];      // slide index -> tier number (buzzword act only)
   var skipTo = [];      // slide index -> index to jump to, or -1
+  var TIER_ACT = -1;
+  for (var t0 = 0; t0 < ALL.length; t0++) {
+    if (ALL[t0].type === 'tier') { TIER_ACT = ALL[t0].act; break; }
+  }
 
   function buildTiers() {
     var cur = 0;
     for (var i = 0; i < ALL.length; i++) {
-      if (ALL[i].act !== 2) { tierOf[i] = 0; continue; }
+      if (ALL[i].act !== TIER_ACT) { tierOf[i] = 0; continue; }
       if (ALL[i].type === 'tier' || ALL[i].type === 'homework') cur = ALL[i].tier;
       tierOf[i] = cur;
     }
@@ -336,14 +342,14 @@
       skipTo[j] = -1;
       // Only inside a tier's run of concepts — not on the activity that closes
       // the act, where "skip ahead" would mean skipping the activity itself.
-      if (ALL[j].act !== 2 || tierOf[j] < 2 ||
+      if (ALL[j].act !== TIER_ACT || tierOf[j] < 2 ||
           ALL[j].type === 'activity' || ALL[j].type === 'homework' ||
           ALL[j].type === 'vote') continue;
       // the next tier divider…
       for (var k = j + 1; k < ALL.length; k++) {
-        if (ALL[k].act === 2 && (ALL[k].type === 'tier' || ALL[k].type === 'homework')) { skipTo[j] = k; break; }
+        if (ALL[k].act === TIER_ACT && (ALL[k].type === 'tier' || ALL[k].type === 'homework')) { skipTo[j] = k; break; }
         // …or, past the last tier, whatever ends the act (the activity)
-        if (ALL[k].act !== 2) { skipTo[j] = k; break; }
+        if (ALL[k].act !== TIER_ACT) { skipTo[j] = k; break; }
         if (ALL[k].type === 'activity' || ALL[k].type === 'vote') { skipTo[j] = k; break; }
       }
     }
@@ -353,7 +359,8 @@
     var t = ALL[idx];
     if (t.type === 'homework') return 'Homework · everything we skipped';
     if (t.type === 'tier') {
-      return 'Tier ' + t.tier + ' · ' + String(t.heading).replace(/<[^>]+>/g, '');
+      return String(t.label || 'Tier ' + t.tier).replace(/<[^>]+>/g, '') + ' · ' +
+        String(t.heading).replace(/<[^>]+>/g, '');
     }
     return t.heading || R.summary(t);
   }

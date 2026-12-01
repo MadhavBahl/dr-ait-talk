@@ -49,7 +49,9 @@
 <script>
 (function () {
   'use strict';
-  var chan = new BroadcastChannel('ait26');
+  // The deck that opened this window passes its namespace (?ns=…), so the
+  // one-hour deck and the storyline deck each talk to their own presenter.
+  var chan = new BroadcastChannel(new URLSearchParams(location.search).get('ns') || 'ait26');
   var S = null;
 
   function fmt(sec) {

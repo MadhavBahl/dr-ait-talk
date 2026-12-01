@@ -48,13 +48,22 @@ body.printing {
   animation: none !important;
   transition: none !important;
 }
-.printing .beat { opacity: 1 !important; transform: none !important; }
+.printing .beat,
+.printing .is-ask .c-photo,
+.printing .is-ask .c-wide { opacity: 1 !important; transform: none !important; }
+
+/* Chrome's PDF output flattens soft shadows into solid dark boxes (around
+   photos, behind meme labels). Drop every shadow inside a slide in print;
+   the live deck keeps them. The slide's own inset letterbox is untouched. */
+.printing .slide * { box-shadow: none !important; }
+.printing .slide figure img { filter: none !important; }
 .printing .vs-strike { text-decoration-color: var(--bad) !important; }
 
 /* background-clip:text has no PDF equivalent — the gradient prints as a solid
    block and the transparent glyphs disappear behind it. Fall back to a flat
    fill for print only; the live deck keeps its gradient. */
-.printing .s-title .title-main {
+.printing .s-title .title-main,
+.printing .ps-title {
   background: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;

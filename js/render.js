@@ -162,11 +162,20 @@
   /* --- Act 2 ----------------------------------------------------------- */
 
   T.concept = function (s) {
-    var body = '<div class="c-head"><span class="c-n">' + s.n + '</span>' +
+    var head = '<div class="c-head"><span class="c-n">' + s.n + '</span>' +
       '<h2 class="c-term">' + s.term +
-      (s.expand ? '<span class="c-expand">' + s.expand + '</span>' : '') + '</h2></div>' +
-      (s.ref ? '<p class="c-ref">' + s.ref + '</p>' : '') +
-      '<p class="c-script">' + s.script + '</p>';
+      (s.expand ? '<span class="c-expand">' + s.expand + '</span>' : '') + '</h2></div>';
+    var ref = s.ref ? '<p class="c-ref">' + s.ref + '</p>' : '';
+    var script = '<p class="c-script">' + s.script + '</p>';
+    // Guess mode ("Name that buzzword"): the clue shows first; the term and
+    // its definition wait for a click, so the room answers before you do.
+    // Ask mode is the reverse: the term shows first and the room explains it.
+    var body = s.guess
+      ? '<div class="kicker">' + (s.guessLabel || 'Name that buzzword') + '</div>' + ref +
+        '<div class="c-reveal beat">' + head + script + '</div>'
+      : s.ask
+      ? head + '<div class="c-reveal beat">' + ref + script + '</div>'
+      : head + ref + script;
     var cut = s.cut ? '<div class="c-cut">optional</div>' : '';
 
     // A detailed image with text inside it needs the full slide width, not the
@@ -205,9 +214,12 @@
   // Hand-off to the homework page. The term list is generated from whatever is
   // actually marked `inHomework`, so it can never drift out of sync.
   T.homework = function (s) {
-    var terms = window.DECK.slides
+    // `terms` on the slide overrides the list, for a deck that links to
+    // another deck's homework page instead of carrying the terms itself.
+    var terms = (s.terms || window.DECK.slides
       .filter(function (x) { return x.inHomework && x.term; })
-      .map(function (x) { return '<li>' + (x.short || x.term) + '</li>'; }).join('');
+      .map(function (x) { return x.short || x.term; }))
+      .map(function (t) { return '<li>' + t + '</li>'; }).join('');
     return '<div class="hw-label">' + s.label + '</div>' +
       '<h2 class="hw-head">' + s.heading + '</h2>' +
       '<p class="hw-sub">' + s.sub + '</p>' +
@@ -226,9 +238,9 @@
     }).length || s.tier;
     var dots = '';
     for (var i = 1; i <= total; i++) dots += '<i class="' + (i <= s.tier ? 'on' : '') + '"></i>';
-    return '<div class="tier-label">' + s.label + '</div>' +
-      '<h2 class="tier-head">' + s.heading + '</h2>' +
-      '<div class="tier-dots">' + dots + '</div>';
+    return (s.label ? '<div class="tier-label">' + s.label + '</div>' : '') +
+      '<h2 class="tier-head">' + s.heading + '</h2>' + sub(s) +
+      (total > 1 ? '<div class="tier-dots">' + dots + '</div>' : '');
   };
 
   T['family-tree'] = function (s) {
@@ -236,6 +248,14 @@
     var html = '';
     for (var i = s.layers.length - 1; i >= 0; i--) {
       html = '<div class="ft-layer d' + i + '"><span class="ft-name">' + s.layers[i] + '</span>' + html + '</div>';
+    }
+    // Ask mode: just the question up top; the dabbas and the answer wait for a click.
+    if (s.ask) {
+      return '<div class="c-head"><span class="c-n">' + s.n + '</span>' +
+        '<h2 class="c-term" style="font-size:44px;max-width:none">' + s.term + '</h2></div>' +
+        '<div class="ft-wrap ft-reveal beat"><div class="ft-boxes">' + html + '</div>' +
+        '<div class="ft-side"><p class="c-ref" style="font-size:25px">' + s.ref + '</p>' +
+        '<p class="c-script" style="font-size:25px">' + s.script + '</p></div></div>';
     }
     return '<div class="ft-wrap"><div class="ft-boxes">' + html + '</div>' +
       '<div class="ft-side"><div class="c-head"><span class="c-n">' + s.n + '</span>' +
@@ -264,6 +284,7 @@
 
     return '<div class="c-head"><span class="c-n">' + s.n + '</span>' +
       '<h2 class="c-term" style="font-size:44px">' + s.term + '</h2></div>' +
+      (s.ask ? '<div class="ladder-reveal beat">' : '') +
       '<div class="ladder">' + s.rungs.map(function (r) {
         return '<div class="rung ' + r.state + '">' +
           '<span class="rung-name">' + r.name + '</span>' +
@@ -272,7 +293,7 @@
             'onerror="this.closest(\'figure\').classList.add(\'img-missing\')"></figure>' : '') +
           '<span class="rung-desc">' + r.desc + '</span></div>';
       }).join('') + '</div>' +
-      '<p class="c-script">' + s.script + '</p>';
+      '<p class="c-script">' + s.script + '</p>' + (s.ask ? '</div>' : '');
   };
 
   /* --- Act 3 ----------------------------------------------------------- */
@@ -632,10 +653,19 @@
   // "Human or AI?" — one piece of media, two hands-up options.
   T.vote = function (s) {
     var e = s.embed || {}, media = '';
-    if (e.kind === 'iframe') {
+    // YouTube refuses to play inside a page opened from disk (no referrer:
+    // "Error 153"), so offer a link out instead. No thumbnail: it can spoil
+    // the answer.
+    var fromDisk = typeof location !== 'undefined' && location.protocol === 'file:';
+    if (e.kind === 'iframe' && e.watch && fromDisk) {
+      media = '<a class="vote-frame vote-link" href="' + e.watch + '" target="_blank" rel="noopener" ' +
+        'style="width:' + e.w + 'px;height:' + e.h + 'px">' +
+        '<span class="vl-play" aria-hidden="true"></span>' +
+        '<span class="vl-text">Play on YouTube</span></a>';
+    } else if (e.kind === 'iframe') {
       media = '<div class="vote-frame" style="width:' + e.w + 'px;height:' + e.h + 'px">' +
         '<iframe src="' + e.src + '" width="' + e.w + '" height="' + e.h + '" ' +
-        'frameborder="0" allowfullscreen allow="clipboard-write" ' +
+        'frameborder="0" allowfullscreen allow="' + (e.allow || 'clipboard-write') + '" ' +
         'referrerpolicy="strict-origin-when-cross-origin" loading="lazy" ' +
         'title="' + (e.title || 'Embedded work') + '"></iframe>' +
         (e.host ? '<span class="vote-host">needs wifi &middot; ' + e.host + '</span>' : '') +
@@ -696,10 +726,102 @@
       }).join('') + '</div></div>';
   };
 
+  // One card per platform, each with its own scannable QR.
+  T.connect = function (s) {
+    return kicker(s) + '<h2 class="cn-head">' + s.heading + '</h2>' +
+      '<div class="cn-grid">' + s.links.map(function (l) {
+        return '<a class="cn-card cn-' + (l.tone || 'accent') + '" href="' + l.url + '" target="_blank" rel="noopener">' +
+          '<span class="cn-platform">' + l.platform + '</span>' +
+          '<span class="cn-handle">' + l.handle + '</span>' +
+          '<img class="cn-qr" src="' + l.qr + '" alt="QR code for ' + l.url + '"></a>';
+      }).join('') + '</div>' + footnote(s);
+  };
+
   T.ama = function (s) {
     return '<h2 class="ama-head">' + s.heading + '</h2>' +
       '<p class="ama-sub">' + s.sub + '</p>' +
       '<div class="ama-qr">' + qrBlock(M.questionBoardUrl, 'Question board', boardImg()) + '</div>';
+  };
+
+  /* --- Storyline cut: memes, dialogues, polls, interval, poster ---------- */
+
+  function photo(cls, src, alt) {
+    return '<figure class="' + cls + '" data-src="' + src + '">' +
+      '<img src="' + src + '" alt="' + (alt || '') + '" ' +
+      'onerror="this.closest(\'figure\').classList.add(\'img-missing\')"></figure>';
+  }
+
+  // A meme: the blank template with caption boxes laid over it. Boxes are
+  // percentages of the image, so they hold their place at any display size.
+  // Box styles: `label` (white tag, readable on any photo), `plain` (dark text
+  // for the template's own white panels), `impact` (the classic outline).
+  T.memeimg = function (s) {
+    var boxes = (s.boxes || []).map(function (b) {
+      var st = 'left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;height:' + b.h + '%;' +
+        (b.size ? 'font-size:' + b.size + 'px;' : '') +
+        (b.rot ? 'transform:rotate(' + b.rot + 'deg);' : '');
+      return '<div class="mm-box mm-' + (b.style || 'label') + '" style="' + st + '"><span>' + b.text + '</span></div>';
+    }).join('');
+    var fig = '<figure class="mm-fig" data-src="' + s.img + '"><div class="mm-wrap">' +
+      '<img src="' + s.img + '" alt="' + (s.alt || '') + '" style="height:' + (s.h || 420) + 'px" ' +
+      'onerror="this.closest(\'figure\').classList.add(\'img-missing\')">' + boxes + '</div>' +
+      (s.caption ? '<figcaption class="mm-caption">' + s.caption + '</figcaption>' : '') + '</figure>';
+    var text = kicker(s) +
+      (s.heading ? '<h2 class="mm-head">' + s.heading + '</h2>' : '') +
+      (s.sub ? '<p class="mm-sub">' + s.sub + '</p>' : '') + footnote(s);
+    return s.layout === 'side' ? '<div class="mm-text">' + text + '</div>' + fig : text + fig;
+  };
+
+  // A Bollywood dialogue as a subtitle card. Lines marked `beat` wait for a
+  // click — say the first half, let the room shout the rest, then reveal it.
+  T.dialogue = function (s) {
+    var lines = s.lines.map(function (l) {
+      return '<div class="dl-line' + (l.beat ? ' beat' : '') + (l.tone ? ' dl-' + l.tone : '') + '">' +
+        (l.who ? '<span class="dl-who">' + l.who + '</span>' : '') +
+        '<p class="dl-text"' + (l.size ? ' style="font-size:' + l.size + 'px"' : '') + '>' + l.text + '</p>' +
+        (l.en ? '<p class="dl-en">' + l.en + '</p>' : '') + '</div>';
+    }).join('');
+    var body = '<div class="dl-film">' + s.film + '</div><div class="dl-lines">' + lines + '</div>';
+    if (!s.image) return body;
+    return '<div class="dl-body">' + body + '</div>' + photo('dl-photo', s.image, s.imageAlt);
+  };
+
+  // Make the room commit before the number appears: options first, then the
+  // reveal on the first click, which also lights up the right option.
+  T.guess = function (s) {
+    var body = kicker(s) + '<h2 class="gs-q">' + s.question + '</h2>' +
+      '<div class="gs-opts">' + s.options.map(function (o, i) {
+        return '<div class="gs-opt' + (i === s.answer ? ' is-answer' : '') + '">' +
+          '<span class="gs-key">' + String.fromCharCode(65 + i) + '</span>' + o + '</div>';
+      }).join('') + '</div>' +
+      '<p class="gs-reveal beat">' + s.reveal + '</p>' + source(s);
+    if (!s.image) return body;
+    return '<div class="gs-body">' + body + '</div>' + photo('gs-photo', s.image, s.imageAlt);
+  };
+
+  // The midpoint: a film-style INTERVAL card around a stand-up activity.
+  T.interval = function (s) {
+    return '<div class="iv-mark">' + (s.mark || 'Interval') + '</div>' +
+      (s.heading ? '<h2 class="iv-head">' + s.heading + '</h2>' : '') +
+      '<ol class="iv-steps">' + s.steps.map(function (st) {
+        // One span, so bold words stay inline instead of becoming flex items.
+        return '<li class="beat"><span>' + st + '</span></li>';
+      }).join('') + '</ol>' +
+      (s.punchline ? '<p class="punchline beat">' + s.punchline + '</p>' : '');
+  };
+
+  // The agenda as a film poster: credits on the left, the reels on the right.
+  T.poster = function (s) {
+    return '<div class="ps-main">' +
+      '<div class="kicker">' + s.kicker + '</div>' +
+      '<h2 class="ps-title">' + s.title + '</h2>' +
+      '<dl class="ps-credits">' + s.credits.map(function (c) {
+        return '<dt>' + c.k + '</dt><dd>' + c.v + '</dd>';
+      }).join('') + '</dl>' +
+      (s.rating ? '<div class="ps-rating">' + s.rating + '</div>' : '') + '</div>' +
+      '<ol class="ps-reels">' + ACTS.map(function (a) {
+        return '<li><span class="ps-n">' + a.n + '</span>' + a.name + '</li>';
+      }).join('') + '</ol>';
   };
 
   /* --- "define" box can decorate any statement slide -------------------- */
@@ -732,7 +854,11 @@
       if (s.mood) c.push('mood-' + s.mood);
       if (s.boy) c.push('boy-' + s.boy);
       if (s.highlight) c.push('is-highlight');
-      if (s.image && (s.type === 'hook' || s.type === 'boy' || s.type === 'concept')) c.push('has-image');
+      if (s.image && (s.type === 'hook' || s.type === 'boy' || s.type === 'concept' ||
+                      s.type === 'dialogue' || s.type === 'guess')) c.push('has-image');
+      if (s.layout) c.push('layout-' + s.layout);
+      if (s.guess) c.push('is-guess');
+      if (s.ask) c.push('is-ask');
       if (s.imageStyle === 'screenshot') c.push('has-screenshot');
       if (s.panels && s.panels.length) c.push('has-panels');
       if (s.longScript) c.push('has-long-script');
@@ -756,6 +882,10 @@
       if (s.type === 'meme') t = s.heading + ' — ' + (s.caption || '');
       if (!t && s.type === 'creed') t = s.lines.map(function (l) { return l.k; }).join(' · ');
       if (!t && s.type === 'verdict') t = s.lines.map(function (l) { return l.text + ' — ' + l.verdict; }).join(' / ');
+      if (!t && s.type === 'dialogue') t = s.film + ': ' + s.lines.map(function (l) { return l.text; }).join(' ');
+      if (!t && s.type === 'guess') t = s.question;
+      if (!t && s.type === 'interval') t = 'Interval';
+      if (!t && s.type === 'memeimg') t = 'Meme: ' + (s.caption || s.alt || '');
       return String(t).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ').trim();
     },
     actName: actName

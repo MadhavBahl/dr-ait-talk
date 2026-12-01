@@ -14,7 +14,7 @@
   var isLocal = ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) !== -1;
   if (!isLocal || location.protocol === 'file:') return;
 
-  var WATCH = ['js/slides.js', 'js/render.js', 'js/deck.js', 'css/deck.css', 'index.html'];
+  var WATCH = ['js/slides.js', 'js/slides-v2.js', 'js/render.js', 'js/deck.js', 'css/deck.css', 'index.html', 'legacy.html'];
   var stamps = Object.create(null);
   var failures = 0;
 

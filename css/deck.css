@@ -947,6 +947,22 @@ strong { font-weight: 700; }
 .slide.is-active .ft-layer.d3 { animation-delay: 330ms; }
 @keyframes ftIn { from { opacity: 0; } to { opacity: 1; } }
 
+/* Ask mode (term first, the room explains it): the answer sits in one beat,
+   so its entrance animations wait for that click instead of playing hidden. */
+.slide.is-ask .ft-layer,
+.slide.is-ask .rung { animation: none; }
+.slide.is-ask .ft-reveal.is-shown .ft-layer { animation: ftIn 620ms var(--ease) both; }
+.slide.is-ask .ladder-reveal.is-shown .rung { animation: boyPhotoIn 560ms var(--ease) both; }
+.s-family-tree.is-ask .c-head { margin-bottom: 26px; }
+/* The still would give the answer away, so it arrives with the reveal. The
+   entrance animation is off here: its fill would hold the photo visible. */
+.s-concept.is-ask .c-photo,
+.s-concept.is-ask .c-wide {
+  animation: none; opacity: 0; transform: translateY(10px);
+  transition: opacity 340ms var(--ease), transform 340ms var(--ease);
+}
+.s-concept.is-ask:has(.c-reveal.is-shown) :is(.c-photo, .c-wide) { opacity: 1; transform: none; }
+
 /* Narrow / AGI / ASI ladder — three cards side by side, so the rungs read as a
    progression you scan left to right rather than a stacked list. */
 .s-ladder { justify-content: center; }
@@ -1240,6 +1256,201 @@ strong { font-weight: 700; }
 }
 
 /* ===========================================================================
+   STORYLINE CUT — memes, dialogues, polls, interval, poster (index.html)
+   =========================================================================== */
+
+/* Concept in guess mode: the clue is the star until the reveal. */
+.s-concept.is-guess .c-ref { font-size: 30px; max-width: 30ch; margin-bottom: 26px; }
+.s-concept.is-guess.has-image .c-ref { font-size: 28px; }
+.s-concept.is-guess .kicker { margin-bottom: 22px; }
+
+/* Memes: template image + caption boxes positioned in % of the image. */
+.s-memeimg { justify-content: center; align-items: center; text-align: center; }
+.s-memeimg.layout-side { flex-direction: row; gap: 56px; text-align: left; }
+.s-memeimg .mm-text { flex: 1; min-width: 0; }
+.s-memeimg .kicker { margin-bottom: 18px; }
+.s-memeimg:not(.layout-side) .kicker { justify-content: center; }
+.s-memeimg:not(.layout-side) .kicker::after { display: none; }
+.s-memeimg .mm-head {
+  font-size: 50px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1;
+  text-wrap: balance;
+}
+.s-memeimg:not(.layout-side) .mm-head { font-size: 38px; margin-bottom: 20px; }
+.s-memeimg .mm-sub { font-size: 25px; line-height: 1.45; color: var(--ink-2); margin-top: 18px; }
+.s-memeimg .mm-sub strong { color: var(--ink); }
+.s-memeimg .footnote { text-align: left; }
+.mm-fig { flex: none; margin: 0; display: flex; flex-direction: column; align-items: center; }
+.mm-wrap {
+  position: relative; display: inline-block;
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.52);
+}
+.mm-wrap img { display: block; width: auto; }
+.mm-box {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 18px; line-height: 1.15; padding: 2px 4px;
+}
+.mm-label span {
+  background: #fff; color: #111; font-weight: 700;
+  padding: 5px 10px; border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.mm-plain span { color: #111; font-weight: 700; letter-spacing: -0.01em; }
+.mm-impact span {
+  font-family: Impact, 'Anton', 'Arial Black', sans-serif; font-weight: 400;
+  color: #fff; text-transform: uppercase; letter-spacing: 0.01em;
+  -webkit-text-stroke: 1.6px #000; paint-order: stroke fill;
+}
+.mm-caption {
+  font-family: var(--serif); font-style: italic;
+  font-size: 23px; line-height: 1.4; color: var(--ink-2);
+  margin-top: 16px; max-width: 56ch;
+}
+.slide.is-active .mm-fig { animation: boyPhotoIn 560ms var(--ease) both; }
+.mm-fig.img-missing img { display: none; }
+.mm-fig.img-missing .mm-wrap::before {
+  content: 'Drop ' attr(data-src) ' here';
+  display: grid; place-items: center; width: 520px; height: 360px;
+  border: 2px dashed var(--ink-4); border-radius: 12px; background: var(--bg-2);
+  color: var(--ink-3); font-family: var(--mono); font-size: 12px;
+}
+
+/* Dialogue: a subtitle card, letterboxed like a cinema screen. */
+.s-dialogue {
+  justify-content: center;
+  box-shadow: inset 0 44px 0 #000, inset 0 -44px 0 #000;
+}
+.s-dialogue.has-image { flex-direction: row; align-items: center; gap: 56px; }
+.s-dialogue .dl-body { flex: 1; min-width: 0; }
+.dl-film {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 28px;
+  font-family: var(--mono); font-size: 14px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--accent);
+}
+.dl-film::before { content: ''; width: 30px; height: 2px; background: var(--accent); }
+.dl-lines { display: grid; gap: 22px; }
+.dl-who {
+  display: block; margin-bottom: 6px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--ink-4);
+}
+.dl-text {
+  font-family: var(--serif); font-style: italic;
+  font-size: 54px; line-height: 1.12; color: var(--ink);
+  text-wrap: balance;
+}
+.dl-accent .dl-text { color: var(--accent); }
+.dl-en { font-size: 18px; line-height: 1.45; color: var(--ink-3); margin-top: 10px; max-width: 52ch; }
+.dl-photo { flex: none; margin: 0; }
+.dl-photo img {
+  display: block; max-width: 500px; max-height: 400px; width: auto; height: auto;
+  border-radius: 14px; box-shadow: 0 22px 52px rgba(0, 0, 0, 0.52);
+}
+.slide.is-active .dl-photo { animation: boyPhotoIn 620ms var(--ease) both; }
+
+/* Guess: vote first, then the reveal lights up the right option. */
+.s-guess { justify-content: center; }
+.s-guess.has-image { flex-direction: row; align-items: center; gap: 52px; }
+.s-guess .gs-body { flex: 1; min-width: 0; }
+.s-guess .kicker { margin-bottom: 20px; }
+.gs-q { font-size: 40px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.18; text-wrap: balance; }
+.gs-opts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.gs-opt {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 18px; border-radius: 14px;
+  background: var(--bg-2); border: 1px solid var(--rule);
+  font-size: 27px; font-weight: 650; letter-spacing: -0.02em; color: var(--ink);
+  transition: opacity 300ms var(--ease), background 300ms var(--ease);
+}
+.gs-key {
+  font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 6px; padding: 2px 8px;
+}
+.s-guess:has(.gs-reveal.is-shown) .gs-opt { opacity: 0.32; }
+.s-guess:has(.gs-reveal.is-shown) .gs-opt.is-answer {
+  opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--accent-in);
+}
+.s-guess:has(.gs-reveal.is-shown) .gs-opt.is-answer .gs-key { color: var(--accent-in); border-color: var(--accent-in); }
+.gs-reveal { font-size: 26px; line-height: 1.45; color: var(--ink-2); margin-top: 26px; }
+.gs-reveal strong { color: var(--ink); }
+.gs-photo { flex: none; margin: 0; }
+.gs-photo img {
+  display: block; width: 420px; height: auto;
+  border-radius: 14px; box-shadow: 0 22px 52px rgba(0, 0, 0, 0.52);
+}
+
+/* Interval: the midpoint card, with a stand-up activity revealed step by step. */
+.s-interval {
+  justify-content: center;
+  background: radial-gradient(110% 80% at 15% 0%, #2B1A12 0%, var(--bg) 62%);
+}
+.iv-mark {
+  font-family: var(--serif); font-size: 128px; line-height: 0.9;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: transparent; -webkit-text-stroke: 2px var(--accent);
+}
+.iv-head { font-size: 38px; font-weight: 650; letter-spacing: -0.025em; margin-top: 22px; }
+.iv-steps { display: grid; gap: 14px; margin-top: 28px; counter-reset: iv; }
+.iv-steps li {
+  display: flex; align-items: baseline; gap: 18px; counter-increment: iv;
+  font-size: 28px; line-height: 1.35; color: var(--ink-2);
+}
+.iv-steps li::before {
+  content: counter(iv); flex: none; width: 30px; height: 30px;
+  display: inline-grid; place-items: center; transform: translateY(-3px);
+  font-family: var(--mono); font-size: 14px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 50%;
+}
+.iv-steps li strong { color: var(--ink); }
+.s-interval .punchline { margin-top: 30px; }
+.slide.is-active .iv-mark { animation: actIn 700ms var(--ease) both; }
+
+/* Poster: the agenda as a film poster. */
+.s-poster { flex-direction: row; align-items: center; gap: 64px; }
+.s-poster .ps-main { flex: 1; min-width: 0; }
+.ps-title {
+  font-size: 60px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.02;
+  max-width: 14ch;
+  background: linear-gradient(170deg, var(--ink) 35%, var(--accent) 150%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.ps-credits {
+  display: grid; grid-template-columns: max-content 1fr; gap: 10px 22px;
+  align-items: baseline; margin: 30px 0 0;
+}
+.ps-credits dt {
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.ps-credits dd { margin: 0; font-size: 23px; color: var(--ink); }
+.ps-credits dd em { color: var(--ink-3); font-size: 19px; }
+.ps-mystery { color: var(--bad); font-weight: 700; letter-spacing: 0.12em; }
+.ps-rating {
+  display: inline-block; margin-top: 26px; padding: 5px 11px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3); border: 1px solid var(--ink-4); border-radius: 4px;
+}
+.ps-reels { flex: none; width: 390px; display: grid; gap: 9px; }
+.ps-reels li {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; border-radius: 10px;
+  background: var(--bg-2); border: 1px solid var(--rule);
+  font-size: 18px; color: var(--ink-2);
+}
+.ps-reels .ps-n {
+  flex: none; width: 26px; height: 26px; display: grid; place-items: center;
+  font-family: var(--mono); font-size: 13px; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 50%;
+}
+.slide.is-active .ps-reels li { animation: boyPhotoIn 480ms var(--ease) both; }
+.slide.is-active .ps-reels li:nth-child(2) { animation-delay: 60ms; }
+.slide.is-active .ps-reels li:nth-child(3) { animation-delay: 120ms; }
+.slide.is-active .ps-reels li:nth-child(4) { animation-delay: 180ms; }
+.slide.is-active .ps-reels li:nth-child(5) { animation-delay: 240ms; }
+.slide.is-active .ps-reels li:nth-child(6) { animation-delay: 300ms; }
+.slide.is-active .ps-reels li:nth-child(7) { animation-delay: 360ms; }
+
+/* ===========================================================================
    RULES, HOOKS, VERSES — not used in the one-hour cut, kept so the
    16-rules act can come back for a longer slot.
    =========================================================================== */
@@ -1469,6 +1680,21 @@ strong { font-weight: 700; }
 
 .vote-frame { position: relative; flex: none; border-radius: 12px; overflow: hidden; background: #000; }
 .vote-frame iframe { display: block; border: 0; }
+.vote-link {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  border: 1px solid var(--rule); text-decoration: none; color: var(--ink-2);
+}
+.vote-link:hover { color: var(--ink); border-color: var(--ink-4); }
+.vl-play {
+  width: 84px; height: 60px; border-radius: 16px; background: #E33;
+  position: relative;
+}
+.vl-play::after {
+  content: ''; position: absolute; left: 34px; top: 18px;
+  border-style: solid; border-width: 12px 0 12px 20px;
+  border-color: transparent transparent transparent #fff;
+}
+.vl-text { font-family: var(--mono); font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; }
 .vote-host {
   position: absolute; right: 8px; bottom: 8px;
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
@@ -1525,6 +1751,30 @@ strong { font-weight: 700; }
   text-transform: uppercase; color: var(--ink-4); width: 100px; flex: none;
 }
 .s-close .cl-qr { flex: none; text-align: center; }
+
+.s-connect .cn-head { font-size: 64px; font-weight: 700; letter-spacing: -0.035em; }
+/* Cards cap at 260px so two codes stay big and five still fit on one row. */
+.s-connect .cn-grid { display: flex; gap: 16px; margin-top: 34px; }
+.s-connect .cn-card {
+  flex: 0 1 260px;
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 18px 16px 16px; border: 1px solid var(--rule); border-radius: 14px;
+  background: var(--bg-2); color: var(--ink); text-decoration: none;
+  transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.s-connect .cn-card:hover { border-color: var(--ink-4); transform: translateY(-3px); }
+.s-connect .cn-platform {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.s-connect .cn-accent .cn-platform { color: var(--accent); }
+.s-connect .cn-cool .cn-platform   { color: var(--cool); }
+.s-connect .cn-gold .cn-platform   { color: var(--gold); }
+.s-connect .cn-handle { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.s-connect .cn-qr {
+  display: block; width: 100%; aspect-ratio: 1; margin-top: auto;
+  background: #fff; padding: 8px; border-radius: 8px; box-sizing: border-box;
+}
+.s-connect .footnote { margin-top: 24px; }
 
 .s-ama { justify-content: center; align-items: center; text-align: center; }
 .s-ama .ama-head { font-size: 96px; font-weight: 700; letter-spacing: -0.035em; }
